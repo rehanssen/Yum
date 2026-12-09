@@ -26,6 +26,9 @@ class CreateRecipeScreenViewModel @Inject constructor(
     private val repository: RecipeRepository
 ) : ViewModel() {
     private var recipeId: String? = null
+    var isSaving by mutableStateOf(false)
+        private set
+
     var title by mutableStateOf("")
     var description by mutableStateOf("")
     var visibility by mutableStateOf("")
@@ -148,19 +151,65 @@ class CreateRecipeScreenViewModel @Inject constructor(
     }
 
     private fun updateRecipe() {
-        Log.d("Update recipe", "Updating recipe. title=$title, desc=$description")
+        val id = recipeId ?: return
+        if (isSaving) return
 
+        val recipeTitle = title
+        val recipeDescription = description
+        isSaving = true
+        Log.d(
+            "Update recipe", "Updating recipe. title=$recipeTitle, desc=$recipeDescription"
+        )
+        viewModelScope.launch {
+            try {
+                repository.updateRecipe(
+                    CreateRecipeParams(
+                        recipe = RecipeInsert(
+                            id = id,
+                            title = recipeTitle,
+                            description = recipeDescription,
+                            visibility = visibility,
+                            yieldQuantity = yieldQuantity.toDoubleOrNull() ?: 4.0,
+                            yieldUnit = yieldUnit,
+                            active = active
+                        ),
+                        ingredients = ingredients.mapIndexed { index, ingredient ->
+                            IngredientInsert(
+                                name = ingredient.name,
+                                quantity = ingredient.quantity.toDoubleOrNull(),
+                                unit = ingredient.unit.ifBlank { null },
+                                sortOrder = index,
+                                notes = ingredient.notes.ifBlank { null }
+                            )
+                        },
+                        steps = steps.mapIndexed { index, step ->
+                            StepInsert(
+                                instruction = step.instruction,
+                                sortOrder = index
+                            )
+                        }
+                    )
+                )
+            } catch (e: Exception) {
+                Log.e("UpdateRecipe", "Error updating recipe in DB", e)
+            } finally {
+                isSaving = false
+            }
+        }
     }
 
     private fun saveNewRecipe() {
+        if (isSaving) return
+
         val recipeTitle = title
         val recipeDescription = description
+        isSaving = true
         Log.d(
             "Save recipe", "Saving recipe. title=$recipeTitle, desc=$recipeDescription"
         )
         viewModelScope.launch {
             try {
-                repository.createRecipe(
+                val id = repository.createRecipe(
                     CreateRecipeParams(
                         recipe = RecipeInsert(
                             title = recipeTitle,
@@ -187,12 +236,15 @@ class CreateRecipeScreenViewModel @Inject constructor(
                         }
                     )
                 )
+                recipeId = id
             } catch (e: Exception) {
                 Log.e(
                     "CreateRecipe",
                     "Error creating and uploading recipe to DB",
                     e
                 )
+            } finally {
+                isSaving = false
             }
         }
     }

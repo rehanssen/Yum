@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -167,10 +168,11 @@ fun RecipeWideScreenDisplay(
             items(recipe.recipeIngredients) { ingredient ->
                 Text(
                     listOfNotNull(
-                        ingredient.quantity,
+                        ingredient.quantity?.toString(),
                         ingredient.unit,
-                        ingredient.name
-                    ).joinToString(" ")
+                        ingredient.name,
+                        ingredient.notes
+                    ).filter { it.isNotBlank() && it != "null" }.joinToString(" ")
                 )
             }
         }
@@ -275,7 +277,7 @@ fun IngredientsPanel(
         Row(
             modifier = Modifier
                 .fillMaxHeight()
-                .fillMaxWidth(if (visible) 0.7f else 0.1f)
+                .fillMaxWidth(if (visible) 0.9f else 0.1f)
                 .background(MaterialTheme.colorScheme.primaryContainer)
         ) {
             if (visible) {
@@ -302,10 +304,11 @@ fun IngredientsPanel(
                         items(groupIngredients) { ingredient ->
                             Text(
                                 listOfNotNull(
-                                    ingredient.quantity,
+                                    ingredient.quantity?.toString(),
                                     ingredient.unit,
-                                    ingredient.name
-                                ).joinToString(" ")
+                                    ingredient.name,
+                                    ingredient.notes
+                                ).filter { it.isNotBlank() && it != "null" }.joinToString(" ")
                             )
                         }
                     }
@@ -318,7 +321,7 @@ fun IngredientsPanel(
             ) {
                 Icon(
                     imageVector = if (visible) Icons.Default.KeyboardArrowLeft
-                    else Icons.Default.KeyboardArrowRight,
+                    else Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = "Vis/skjul ingredienser"
                 )
             }

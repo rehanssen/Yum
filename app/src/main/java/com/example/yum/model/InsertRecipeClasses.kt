@@ -17,6 +17,7 @@ data class CreateRecipeParams(
 
 @Serializable
 data class RecipeInsert(
+    val id: String? = null,
     val title: String,
     val description: String?,
     val visibility: String,
