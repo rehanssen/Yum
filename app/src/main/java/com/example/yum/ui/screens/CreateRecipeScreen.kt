@@ -151,10 +151,12 @@ fun WideScreenCreateRecipe(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        listOfNotNull(
+                        modifier = Modifier.weight(1f),
+                        text = listOfNotNull(
                             ingredient.quantity,
                             ingredient.unit,
-                            ingredient.name
+                            ingredient.name,
+                            ingredient.notes
                         )
                             .filter { it.isNotBlank() && it != "null" }
                             .joinToString(" ")
@@ -382,7 +384,6 @@ fun SmallScreenCreateRecipe(
             viewModel = viewModel,
             keyboardController = keyboardController,
             ingredients = viewModel.ingredients,
-//            ingredientsVisible = viewModel.showAddIngredientSidepanel,
             onToggleVisibility = {
                 viewModel.showAddIngredientSidepanel = !viewModel.showAddIngredientSidepanel
             }
@@ -527,7 +528,7 @@ fun IngredientsSidePanel(
         Row(
             modifier = Modifier
                 .fillMaxHeight()
-                .fillMaxWidth(if (visible) 0.7f else 0.1f)
+                .fillMaxWidth(if (visible) 0.9f else 0.1f)
                 .background(MaterialTheme.colorScheme.primaryContainer)
         ) {
             if (visible) {
@@ -559,10 +560,12 @@ fun IngredientsSidePanel(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    listOfNotNull(
+                                    modifier = Modifier.weight(1f),
+                                    text = listOfNotNull(
                                         ingredient.quantity,
                                         ingredient.unit,
-                                        ingredient.name
+                                        ingredient.name,
+                                        ingredient.notes
                                     )
                                         .filter { it.isNotBlank() && it != "null" }
                                         .joinToString(" ")
