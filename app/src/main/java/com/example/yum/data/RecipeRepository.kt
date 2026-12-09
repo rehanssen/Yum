@@ -47,9 +47,18 @@ class RecipeRepository @Inject constructor(
             }.decodeSingle<Recipe>()
     }
 
-    suspend fun createRecipe(params: CreateRecipeParams) {
-        supabase.postgrest.rpc(
+    // Create recipe and return the new recipe ID
+    suspend fun createRecipe(params: CreateRecipeParams) : String {
+        recipeCache = null
+        return supabase.postgrest.rpc(
             "create_recipe",
+            params
+        ).toString()
+    }
+
+    suspend fun updateRecipe(params: CreateRecipeParams) {
+        supabase.postgrest.rpc(
+            "update_recipe",
             params
         )
 
