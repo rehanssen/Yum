@@ -2,6 +2,7 @@ package com.example.yum.ui.screens
 
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,6 +30,7 @@ class CreateRecipeScreenViewModel @Inject constructor(
     var isSaving by mutableStateOf(false)
         private set
 
+
     var title by mutableStateOf("")
     var description by mutableStateOf("")
     var visibility by mutableStateOf("")
@@ -37,9 +39,10 @@ class CreateRecipeScreenViewModel @Inject constructor(
     var active by mutableStateOf(true)
 
     val ingredients = mutableStateListOf<DraftRecipeIngredient>()
+    var editIngredient = mutableIntStateOf(-1)
     var ingredientInput by mutableStateOf(DraftRecipeIngredient())
-        private set
     val steps = mutableStateListOf<DraftRecipeStep>()
+    var editStep = mutableIntStateOf(-1)
     var stepInput by mutableStateOf(DraftRecipeStep())
 
     var showAddIngredient by mutableStateOf(false)
@@ -53,15 +56,33 @@ class CreateRecipeScreenViewModel @Inject constructor(
         }
     }
 
+    fun resetEditStep() {
+        editStep.intValue = -1
+    }
+
     fun updateIngredientInput(input: DraftRecipeIngredient) {
         ingredientInput = input
     }
 
-    fun addIngredient() {
+    fun saveIngredient() {
         if (ingredientInput.name.isBlank()) return
 
-        ingredients.add(ingredientInput)
+        val index = editIngredient.intValue
+        if (index in ingredients.indices) {
+            ingredients[index] = ingredientInput
+        } else {
+            ingredients.add(ingredientInput)
+        }
+
+        editIngredient.intValue = -1
         ingredientInput = DraftRecipeIngredient()
+        closeAddIngredientPanel()
+    }
+
+    fun editIngredientAt(index: Int) {
+        ingredientInput = ingredients[index]
+        editIngredient.intValue = index
+        showAddIngredient = true
     }
 
     fun toggleShowAddIngredient() {
@@ -69,11 +90,19 @@ class CreateRecipeScreenViewModel @Inject constructor(
     }
 
     fun openAddIngredientPanel() {
+        editIngredient.intValue = -1
+        ingredientInput = DraftRecipeIngredient()
         showAddIngredient = true
     }
 
     fun closeAddIngredientPanel() {
         showAddIngredient = false
+    }
+
+    fun cancelIngredientEdit() {
+        editIngredient.intValue = -1
+        ingredientInput = DraftRecipeIngredient()
+        closeAddIngredientPanel()
     }
 
     fun toggleShowAddIngredientsSidepanel() {

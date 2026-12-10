@@ -8,6 +8,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Arrangement
@@ -156,9 +157,15 @@ fun WideScreenCreateRecipe(
                 .background(MaterialTheme.colorScheme.primaryContainer)
         ) {
             item { Text("Ingredienser") }
-            items(viewModel.ingredients) { ingredient ->
+            itemsIndexed(viewModel.ingredients) { index, ingredient ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            onClick = {
+                                viewModel.editIngredientAt(index)
+                            }
+                        ),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -249,20 +256,67 @@ fun WideScreenCreateRecipe(
                 Text("Fremgangsmåte")
             }
 
-            itemsIndexed(viewModel.steps.sortedBy { it.sortOrder }) { index, step ->
+            val sortedSteps = viewModel.steps
+                .withIndex()
+                .sortedBy { it.value.sortOrder }
+
+            itemsIndexed(sortedSteps) { index, (originalIndex, sortedStep) ->
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .clickable(
+                            onClick = {
+                                viewModel.stepInput = sortedStep
+                                viewModel.editStep.intValue = originalIndex
+                            }
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("${index + 1}: ${step.instruction}")
-                    IconButton(
-                        onClick = {
-                            viewModel.deleteStep(step)
+                    if (originalIndex == viewModel.editStep.intValue) {
+                        val focusRequester = remember { FocusRequester() }
+
+                        LaunchedEffect(Unit) {
+                            focusRequester.requestFocus()
                         }
-                    ) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "Slett")
+
+                        OutlinedTextField(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester),
+                            value = viewModel.stepInput.instruction,
+                            onValueChange = {
+                                viewModel.updateStepInput(
+                                    viewModel.stepInput.copy(instruction = it)
+                                )
+                            },
+                            label = { Text("Instruksjon") },
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = {
+                                        viewModel.showNewStepField = false
+                                        viewModel.stepInput = DraftRecipeStep()
+                                    }
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Avbryt")
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                viewModel.steps[originalIndex] = viewModel.stepInput
+                                viewModel.resetEditStep()
+                                keyboardController?.hide()
+                            })
+                        )
+                    } else {
+                        Text("${index + 1}: ${sortedStep.instruction}")
+                        IconButton(
+                            onClick = {
+                                viewModel.deleteStep(sortedStep)
+                            }
+                        ) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "Slett")
+                        }
                     }
                 }
             }
@@ -367,16 +421,67 @@ fun SmallScreenCreateRecipe(
             }
 
             item { Text("Fremgangsmåte") }
-            itemsIndexed(viewModel.steps.sortedBy { it.sortOrder }) { index, step ->
+            val sortedSteps = viewModel.steps
+                .withIndex()
+                .sortedBy { it.value.sortOrder }
+
+            itemsIndexed(sortedSteps) { index, (originalIndex, sortedStep) ->
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .clickable(
+                            onClick = {
+                                viewModel.stepInput = sortedStep
+                                viewModel.editStep.intValue = originalIndex
+                            }
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("${index + 1}: ${step.instruction}")
-                    IconButton(onClick = { viewModel.deleteStep(step) }) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "Avbryt")
+                    if (originalIndex == viewModel.editStep.intValue) {
+                        val focusRequester = remember { FocusRequester() }
+
+                        LaunchedEffect(Unit) {
+                            focusRequester.requestFocus()
+                        }
+
+                        OutlinedTextField(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester),
+                            value = viewModel.stepInput.instruction,
+                            onValueChange = {
+                                viewModel.updateStepInput(
+                                    viewModel.stepInput.copy(instruction = it)
+                                )
+                            },
+                            label = { Text("Instruksjon") },
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = {
+                                        viewModel.showNewStepField = false
+                                        viewModel.stepInput = DraftRecipeStep()
+                                    }
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Avbryt")
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                viewModel.steps[originalIndex] = viewModel.stepInput
+                                viewModel.resetEditStep()
+                                keyboardController?.hide()
+                            })
+                        )
+                    } else {
+                        Text("${index + 1}: ${sortedStep.instruction}")
+                        IconButton(
+                            onClick = {
+                                viewModel.deleteStep(sortedStep)
+                            }
+                        ) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "Slett")
+                        }
                     }
                 }
             }
@@ -416,7 +521,7 @@ fun NewIngredientOverlay(
     }
 
     ModalBottomSheet(
-        onDismissRequest = { viewModel.toggleShowAddIngredient() }
+        onDismissRequest = { viewModel.cancelIngredientEdit() }
     ) {
         Column(
             modifier = Modifier
@@ -480,16 +585,14 @@ fun NewIngredientOverlay(
                 label = { Text("Notat") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = {
-                    viewModel.addIngredient()
-                    viewModel.closeAddIngredientPanel()
+                    viewModel.saveIngredient()
                     keyboardController?.hide()
                 })
             )
 
             OutlinedButton(
                 onClick = {
-                    viewModel.addIngredient()
-                    viewModel.closeAddIngredientPanel()
+                    viewModel.saveIngredient()
                 },
                 modifier = Modifier.align(Alignment.End)
             ) {
@@ -507,7 +610,10 @@ fun IngredientsSidePanel(
     onToggleVisibility: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val groupedIngredients = ingredients.groupBy { it.groupNumber }.toSortedMap()
+    val groupedIngredients = ingredients
+        .withIndex()
+        .groupBy { it.value.groupNumber }
+        .toSortedMap()
     var totalDrag = 0f
     AnimatedContent(
         modifier = Modifier
@@ -564,10 +670,15 @@ fun IngredientsSidePanel(
                             )
                         }
 
-                        items(groupIngredients) { ingredient ->
+                        items(groupIngredients) { (index, ingredient) ->
                             Row(
                                 modifier = Modifier
-                                    .fillMaxWidth(),
+                                    .fillMaxWidth()
+                                    .clickable(
+                                        onClick = {
+                                            viewModel.editIngredientAt(index)
+                                        }
+                                    ),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -599,7 +710,7 @@ fun IngredientsSidePanel(
                                 keyboardController
                             )
                         } else {
-                            Button(onClick = { viewModel.toggleShowAddIngredient() }) {
+                            Button(onClick = viewModel::openAddIngredientPanel) {
                                 Icon(
                                     imageVector = Icons.Default.Add,
                                     contentDescription = "Legg til ingrediens"
